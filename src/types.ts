@@ -3212,7 +3212,12 @@ export interface SubAccountApiKeyCreateRequest {
 
 export type SubAccountApiKeyCreateRequestEnvironment = 'live' | 'test';
 
-/** Business entity type for 10DLC brand registration. */
+/**
+ * Business entity type for 10DLC brand registration. `SOLE_PROPRIETOR` is for an
+ * individual in the US or Canada only; a business anywhere else registers as a
+ * company (for example `PRIVATE_PROFIT`) with the tax id from its own country's
+ * business register in `ein`.
+ */
 export type TenDlcEntityType =
   | 'PRIVATE_PROFIT'
   | 'PUBLIC_PROFIT'
@@ -3232,7 +3237,9 @@ export type TenDlcEntityType =
  *   resolved. Campaigns are allowed, with lower daily limits. Read
  *   `identityStatus` for the carrier's own wording.
  * - `rejected`: refused by the carrier.
- * - `failed`: the registration never reached the carrier; the fee is refunded.
+ * - `failed`: the registration did not go through: it never reached the carrier,
+ *   or the carrier refused the brand outright (for example a sole proprietor
+ *   outside the US or Canada). `failureReason` says why. The fee is refunded.
  */
 export type TenDlcBrandStatus = 'draft' | 'pending' | 'verified' | 'unverified' | 'rejected' | 'failed';
 
@@ -3305,8 +3312,8 @@ export interface TenDlcBrandCreateRequest {
   lastName?: string;
   email: string;
   /**
-   * Contact phone in E.164 format. For a `SOLE_PROPRIETOR`, a mobile number: the
-   * carrier texts a verification code to it.
+   * Contact phone in E.164 format. For a `SOLE_PROPRIETOR`, a US or Canadian mobile
+   * number: the carrier texts a verification code to it.
    */
   phone: string;
   street: string;

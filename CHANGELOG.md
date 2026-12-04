@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.66.1 (unreleased)
+
+### Documentation
+
+* **10dlc:** `SOLE_PROPRIETOR` is documented as US and Canada only, with a US
+  or Canadian mobile, and `failed` as covering a brand the carrier refused
+  outright, not only one that never reached it. Types are unchanged.
+
 ## 0.66.0 (unreleased)
 
 ### Features
