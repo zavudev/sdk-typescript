@@ -1,6 +1,6 @@
 {
   "name": "@zavudev/sdk",
-  "version": "0.66.0",
+  "version": "0.66.1",
   "description": "Communication infrastructure for AI agents (WhatsApp, SMS, email, Telegram, voice). The official TypeScript library for the Zavu API.",
   "keywords": [
     "zavu",
