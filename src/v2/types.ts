@@ -1851,21 +1851,28 @@ export type WebhookEvent =
  * `message.inbound` carries the message itself and no `status`.
  */
 export interface WebhookMessageData {
-  /** ID of the message. */
-  messageId: string;
+  /**
+   * ID of the message. `null` on a WhatsApp reaction (`messageType` `reaction`) to a
+   * message Zavu does not hold.
+   */
+  messageId: string | null;
   /**
    * Recipient. On a status event, the address the message was sent to. On
    * `message.inbound`, your own address on that channel: your phone number or email
    * address, your Telegram bot's username, your Instagram username or your Facebook
-   * Page's name (the account ID when no name is known).
+   * Page's name. When no name is known it falls back to the Instagram account ID or
+   * the Page ID, and on Telegram to `bot:` followed by the sender ID. `null` on a
+   * WhatsApp reaction that carries no destination.
    */
-  to: string;
+  to: string | null;
   /**
    * Sender of the message. Present on `message.inbound`: the contact who sent it. A
    * phone number in E.164, an email address or a WhatsApp BSUID; on Telegram,
    * Instagram and Messenger, the contact's ID with a `telegram:`, `instagram:` or
    * `messenger:` prefix. `to` on `POST /v2/messages` does not accept the prefix:
-   * reply to `telegramChatId`, `instagramSenderId` or `messengerSenderId` instead.
+   * reply to `telegramChatId`, `instagramSenderId` or `messengerSenderId` instead,
+   * with `channel` set to `telegram`, `instagram` or `messenger`: a bare chat ID
+   * without `channel` is refused with `400`.
    */
   from?: string;
   channel: ChannelType;
@@ -1908,6 +1915,13 @@ export interface WebhookMessageData {
    * text.
    */
   text?: string;
+  /** Email only, on `message.inbound`. The subject line. */
+  subject?: string;
+  /**
+   * Email only, on `message.inbound`. The HTML body, when the email had one. `text`
+   * holds the plain-text body.
+   */
+  htmlBody?: string;
   /**
    * Additional content of a `message.inbound`: location fields, contact cards, an
    * interactive reply, media details or the context of a quoted message. Its fields
@@ -1924,7 +1938,7 @@ export interface WebhookMessageData {
   /**
    * Telegram only, on `message.inbound`. The chat the message came from, without the
    * `telegram:` prefix that `from` carries: positive for a private chat, negative
-   * for a group. Pass it as `to` to reply.
+   * for a group. Pass it as `to`, with `channel: "telegram"`, to reply.
    */
   telegramChatId?: string;
   /**
@@ -1935,12 +1949,14 @@ export interface WebhookMessageData {
   isCallbackQuery?: boolean;
   /**
    * Instagram only, on `message.inbound`. The sender's Instagram-scoped ID, without
-   * the `instagram:` prefix that `from` carries. Pass it as `to` to reply.
+   * the `instagram:` prefix that `from` carries. Pass it as `to`, with `channel:
+   * "instagram"`, to reply.
    */
   instagramSenderId?: string;
   /**
    * Messenger only, on `message.inbound`. The sender's Page-scoped ID, without the
-   * `messenger:` prefix that `from` carries. Pass it as `to` to reply.
+   * `messenger:` prefix that `from` carries. Pass it as `to`, with `channel:
+   * "messenger"`, to reply.
    */
   messengerSenderId?: string;
   /**

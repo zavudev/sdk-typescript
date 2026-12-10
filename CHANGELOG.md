@@ -6,17 +6,20 @@
 
 * **webhooks:** `WebhookMessageData` (v1 and `client.v2`) declares the fields
   `message.inbound` already carried: `content`, `profileName`, and on Telegram
-  `telegramChatId` (the chat ID to reply to, without the `telegram:` prefix that
-  `from` has) and `isCallbackQuery`, on Instagram `instagramSenderId`, on
-  Messenger `messengerSenderId`, and on both `isPostback`. The v2 type gains
-  `heldAt`, which v1 already had.
+  `telegramChatId` (the chat ID to reply to, with `channel: "telegram"`, without
+  the `telegram:` prefix that `from` has) and `isCallbackQuery`, on Instagram `instagramSenderId`, on
+  Messenger `messengerSenderId`, on both `isPostback`, and on email `subject`
+  and `htmlBody`. The v2 type gains `heldAt`, which v1 already had.
 
 ### Breaking changes
 
 * **webhooks:** `WebhookMessageData.status` is optional. It was typed as always
-  present, but `message.inbound` has never carried it; only the status events
+  present, but `message.inbound` does not carry it; the status events
   (`message.queued`, `sent`, `delivered`, `read`, `failed`) do. Code that
   assigns it to a non-optional `MessageStatus` must handle `undefined`.
+* **webhooks:** `WebhookMessageData.messageId` and `to` are `string | null`. A
+  WhatsApp reaction `message.inbound` sends `messageId: null` when Zavu does
+  not hold the message reacted to, and `to: null` when it has no destination.
 
 ### Documentation
 
