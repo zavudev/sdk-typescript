@@ -1715,7 +1715,8 @@ export interface TemplateSubmitRequest {
  *   `queued`
  * - `message.sent`: Message accepted by the provider. `data.status` = `sent`
  * - `message.delivered`: Message delivered to recipient. `data.status` =
- *   `delivered`
+ *   `delivered`. Never sent for Telegram, which does not report delivery to a bot:
+ *   a Telegram message ends at `message.sent`
  * - `message.read`: Message was read by the recipient (WhatsApp only).
  *   `data.status` = `read`
  * - `message.failed`: Message failed to send. `data.status` = `failed`
@@ -1844,24 +1845,44 @@ export type WebhookEvent =
   | 'domain.failed';
 
 /**
- * Data payload for message webhook events (queued, sent, delivered, failed,
- * inbound).
+ * Data payload for message webhook events. Status events (`message.queued`,
+ * `message.sent`, `message.delivered`, `message.read`, `message.failed`) carry
+ * `messageId`, `to`, `channel`, `status`, `errorCode` and `errorMessage`.
+ * `message.inbound` carries the message itself and no `status`.
  */
 export interface WebhookMessageData {
-  /** ID of the message. */
-  messageId: string;
   /**
-   * Recipient phone number or email. On `message.inbound` this is your own number
-   * (the message's destination).
+   * ID of the message. `null` on a WhatsApp reaction (`messageType` `reaction`) to a
+   * message Zavu does not hold.
    */
-  to: string;
+  messageId: string | null;
   /**
-   * Sender of the message. Present on `message.inbound`: the contact who sent the
-   * message.
+   * Recipient. On a status event, the address the message was sent to. On
+   * `message.inbound`, your own address on that channel: your phone number or email
+   * address, your Telegram bot's username, your Instagram username or your Facebook
+   * Page's name. When no name is known it falls back to the Instagram account ID or
+   * the Page ID, and on Telegram to `bot:` followed by the sender ID. `null` on a
+   * WhatsApp reaction that carries no destination.
+   */
+  to: string | null;
+  /**
+   * Sender of the message. Present on `message.inbound`: the contact who sent it. A
+   * phone number in E.164, an email address or a WhatsApp BSUID; on Telegram,
+   * Instagram and Messenger, the contact's ID with a `telegram:`, `instagram:` or
+   * `messenger:` prefix. `to` on `POST /v2/messages` does not accept the prefix:
+   * reply to `telegramChatId`, `instagramSenderId` or `messengerSenderId` instead,
+   * with `channel` set to `telegram`, `instagram` or `messenger`: a bare chat ID
+   * without `channel` is refused with `400`.
    */
   from?: string;
   channel: ChannelType;
-  status: MessageStatus;
+  /**
+   * The status the message moved to. Present on status events, absent on
+   * `message.inbound`. A Telegram message ends at `sent` or `failed`: Telegram
+   * reports neither delivery nor reads to a bot, so no `message.delivered` or
+   * `message.read` is sent for it.
+   */
+  status?: MessageStatus;
   /** Type of the message. Present on `message.inbound`. */
   messageType?: MessageType;
   /**
@@ -1894,6 +1915,56 @@ export interface WebhookMessageData {
    * text.
    */
   text?: string;
+  /** Email only, on `message.inbound`. The subject line. */
+  subject?: string;
+  /**
+   * Email only, on `message.inbound`. The HTML body, when the email had one. `text`
+   * holds the plain-text body.
+   */
+  htmlBody?: string;
+  /**
+   * Additional content of a `message.inbound`: location fields, contact cards, an
+   * interactive reply, media details or the context of a quoted message. Its fields
+   * depend on the channel and message type. Absent when there is none, as on a plain
+   * text message that quotes nothing.
+   */
+  content?: { [key: string]: unknown };
+  /**
+   * The name the channel reported for the sender: the WhatsApp profile name, the
+   * email display name, or the Telegram first name (the username when there is
+   * none). Present on `message.inbound`; `null` when the channel reports no name.
+   */
+  profileName?: string | null;
+  /**
+   * Telegram only, on `message.inbound`. The chat the message came from, without the
+   * `telegram:` prefix that `from` carries: positive for a private chat, negative
+   * for a group. Pass it as `to`, with `channel: "telegram"`, to reply.
+   */
+  telegramChatId?: string;
+  /**
+   * Telegram only, on `message.inbound`. `true` when the contact tapped an inline
+   * button: `text` then carries the button's callback data, and the message cannot
+   * be quoted in a reply.
+   */
+  isCallbackQuery?: boolean;
+  /**
+   * Instagram only, on `message.inbound`. The sender's Instagram-scoped ID, without
+   * the `instagram:` prefix that `from` carries. Pass it as `to`, with `channel:
+   * "instagram"`, to reply.
+   */
+  instagramSenderId?: string;
+  /**
+   * Messenger only, on `message.inbound`. The sender's Page-scoped ID, without the
+   * `messenger:` prefix that `from` carries. Pass it as `to`, with `channel:
+   * "messenger"`, to reply.
+   */
+  messengerSenderId?: string;
+  /**
+   * Instagram and Messenger only, on `message.inbound`. `true` when the contact
+   * tapped a button: `text` then carries the button's payload, or its title when it
+   * has no payload.
+   */
+  isPostback?: boolean;
   /** Error code if the message failed. */
   errorCode?: string | null;
   /** Error message if the message failed. */
@@ -1914,6 +1985,14 @@ export interface WebhookMessageData {
    * returns it, under `content.referral`.
    */
   referral?: AdReferral;
+  /**
+   * When this message was held, in Unix milliseconds. Present on `message.inbound`
+   * only for a message that arrived while the monthly allowance was spent and was
+   * delivered later, once the team paid; absent on every other message. Compare it
+   * with `providerTimestamp` (when the contact sent it) and the event's `timestamp`
+   * (when it was delivered) to decide whether an automated reply still makes sense.
+   */
+  heldAt?: number;
 }
 
 export interface WebhookMessageDataWhatsapp {
