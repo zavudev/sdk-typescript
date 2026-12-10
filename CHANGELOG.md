@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.67.0 (unreleased)
+
+### Features
+
+* **webhooks:** `WebhookMessageData` (v1 and `client.v2`) declares the fields
+  `message.inbound` already carried: `content`, `profileName`, and on Telegram
+  `telegramChatId` (the chat ID to reply to, without the `telegram:` prefix that
+  `from` has) and `isCallbackQuery`, on Instagram `instagramSenderId`, on
+  Messenger `messengerSenderId`, and on both `isPostback`. The v2 type gains
+  `heldAt`, which v1 already had.
+
+### Breaking changes
+
+* **webhooks:** `WebhookMessageData.status` is optional. It was typed as always
+  present, but `message.inbound` has never carried it; only the status events
+  (`message.queued`, `sent`, `delivered`, `read`, `failed`) do. Code that
+  assigns it to a non-optional `MessageStatus` must handle `undefined`.
+
+### Documentation
+
+* **webhooks:** `to` and `from` describe what they hold on every channel,
+  including the `telegram:`, `instagram:` and `messenger:` prefixes on `from`.
+  A Telegram message ends at `sent`: no `message.delivered` or `message.read`
+  is sent for it.
+
 ## 0.66.1 (unreleased)
 
 ### Documentation
