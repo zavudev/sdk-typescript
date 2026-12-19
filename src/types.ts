@@ -1318,6 +1318,17 @@ export interface Sender {
    * @defaultValue `false`
    */
   emailCatchAllEnabled?: boolean;
+  /**
+   * Address that receives a copy of every email this sender receives, or null when
+   * forwarding is off. A forward leaves from the sender's own `emailAddress`, with
+   * the original sender's name in the display name (`Maria Lopez via
+   * ventas@yourdomain.com`) and their address as Reply-To, so replying from the
+   * forward address answers them directly. Subject, body and attachments are kept.
+   * Each forward is billed and limited as one sent email. Email flagged as spam or
+   * as carrying a virus is not forwarded. Applies only while `emailReceivingEnabled`
+   * is true.
+   */
+  emailForwardTo?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -1448,6 +1459,18 @@ export interface SenderUpdateRequest {
    * (treated as false) if receiving is not enabled.
    */
   emailCatchAllEnabled?: boolean;
+  /**
+   * Forward every email this sender receives to this address. Set to null to stop
+   * forwarding. Requires `emailReceivingEnabled` (in this request or already on);
+   * otherwise the request is refused with `400`. An address at a domain whose mail
+   * is received by Zavu (the sender's own domain included) is refused with `400`
+   * too, since every forward would come back, and so is an address on the project's
+   * suppression list. If the forward address bounces permanently or reports a
+   * forward as spam later, it is suppressed and forwards to it stop. Forwards are
+   * billed as sent emails and count toward the email limits. See `emailForwardTo` on
+   * the sender.
+   */
+  emailForwardTo?: string | null;
   /**
    * Attach or change the sender's email from-address (e.g. noreply@yourdomain.com).
    * The domain must be a verified email domain in your project.
