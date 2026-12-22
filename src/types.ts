@@ -1318,6 +1318,26 @@ export interface Sender {
    * @defaultValue `false`
    */
   emailCatchAllEnabled?: boolean;
+  /**
+   * Address that receives a copy of every email this sender receives, or null when
+   * forwarding is off. A forward leaves from the sender's own `emailAddress`, with
+   * the original sender's name in the display name (`Maria Lopez via
+   * ventas@yourdomain.com`) and their address as Reply-To, so replying from the
+   * forward address answers them directly. Subject, body and attachments are kept.
+   * Each forward is billed and limited as one sent email. Email flagged as spam or
+   * as carrying a virus is not forwarded. Applies only while `emailReceivingEnabled`
+   * is true, and only once the address has confirmed: see `emailForwardStatus`.
+   */
+  emailForwardTo?: string | null;
+  /**
+   * Whether email is being forwarded to `emailForwardTo`; null when there is none.
+   * `pending_confirmation`: Zavu emailed the address a link and its owner has not
+   * confirmed yet. Nothing is forwarded until they do, and email received in the
+   * meantime is not forwarded afterwards. `active`: they confirmed. An address
+   * confirms once per project, so a second sender of the project that forwards to it
+   * is `active` at once.
+   */
+  emailForwardStatus?: SenderEmailForwardStatus | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -1342,6 +1362,8 @@ export interface SenderWhatsappPaymentStatus {
    */
   canSendTemplates?: boolean;
 }
+
+export type SenderEmailForwardStatus = 'pending_confirmation' | 'active';
 
 /**
  * Create a sender. Provide `phoneNumber` for an SMS/WhatsApp sender,
@@ -1448,6 +1470,26 @@ export interface SenderUpdateRequest {
    * (treated as false) if receiving is not enabled.
    */
   emailCatchAllEnabled?: boolean;
+  /**
+   * Forward every email this sender receives to this address. Set to null to stop
+   * forwarding.
+   *
+   * The first time a project uses an address, Zavu emails it a link and nothing is
+   * forwarded until its owner confirms; `emailForwardStatus` on the response says
+   * where it stands. The link works for 7 days. Send the same address again while it
+   * is pending to have the email sent again: at most once every 5 minutes, 3 times a
+   * day per address and 20 times a day per team. Past those the request still
+   * succeeds and no email goes out.
+   *
+   * Requires `emailReceivingEnabled` (in this request or already on); otherwise the
+   * request is refused with `400`. An address at a domain whose mail is received by
+   * Zavu (the sender's own domain included) is refused with `400` too, since every
+   * forward would come back, and so is an address on the project's suppression list.
+   * If the forward address bounces permanently or reports a forward as spam later,
+   * it is suppressed and forwards to it stop. Forwards are billed as sent emails and
+   * count toward the email limits. See `emailForwardTo` on the sender.
+   */
+  emailForwardTo?: string | null;
   /**
    * Attach or change the sender's email from-address (e.g. noreply@yourdomain.com).
    * The domain must be a verified email domain in your project.

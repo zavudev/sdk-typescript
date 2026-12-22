@@ -1,6 +1,19 @@
 # Changelog
 
-## 0.67.0 (unreleased)
+## 0.68.0 (unreleased)
+
+### Features
+
+* **senders:** `emailForwardTo` on `Sender` and `SenderUpdateRequest`. Every
+  email the sender receives is also sent to that address, from the sender's
+  own `emailAddress`, with the original sender as Reply-To. `null` turns it
+  off. Requires `emailReceivingEnabled`; an address whose mail is received by
+  Zavu is refused with `400`.
+* **senders:** `emailForwardStatus` on `Sender`: `pending_confirmation` until
+  the owner of the forward address confirms from the email Zavu sends them,
+  then `active`. Nothing is forwarded before that.
+
+## 0.67.0
 
 ### Features
 
